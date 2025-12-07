@@ -353,4 +353,8 @@ gradle-app.setting
 # Java heap dump
 *.hprof
 
+
+# 로컬 환경에서 사용되는 appliaction.yml
+application-local.yml
+
 # End of https://www.toptal.com/developers/gitignore/api/windows,macos,git,java,maven,eclipse,intellij,visualstudiocode,gradle,netbeans

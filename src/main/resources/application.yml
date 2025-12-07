@@ -1,20 +1,6 @@
 spring:
-  datasource:
-    url: jdbc:mysql://community.cpwk6q8qg95v.ap-northeast-2.rds.amazonaws.com:3306/communityservice?serverTimezone=UTC&useSSL=false
-    username: admin
-    password: Gkswldn0814!
-    driver-class-name: com.mysql.cj.jdbc.Driver
-
-  jpa:
-    hibernate:
-      ddl-auto: create   # 개발 중에는 create / create-drop / update 중 선택
-    properties:
-      hibernate:
-        format_sql: true
-        use_sql_comments: true
-
   profiles:
-    active: dev
+    active: local   # 기본은 local로. 배포에서는 환경변수로 덮어쓸 거야.
 
 logging:
   level:
