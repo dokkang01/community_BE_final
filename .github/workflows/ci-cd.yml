@@ -43,8 +43,8 @@ jobs:
 
       - name: Build and Push Docker Image
         run: |
-          docker build --platform linux/amd64 -t ${{ secrets.DOCKER_USERNAME }}/community-backend:v2 .
-          docker push ${{ secrets.DOCKER_USERNAME }}/community-backend:v2
+          docker build --platform linux/amd64 -t ${{ secrets.DOCKER_USERNAME }}/community-backend:v3 .
+          docker push ${{ secrets.DOCKER_USERNAME }}/community-backend:v3
 
   deploy:
     needs: build-and-push-image
