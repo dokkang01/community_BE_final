@@ -1,5 +1,6 @@
 package kakaotechbootcamp.communityservice.service;
 
+import com.querydsl.core.Tuple;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import kakaotechbootcamp.communityservice.dto.CommentItemResponse;
 import kakaotechbootcamp.communityservice.dto.PostDetailResponse;
@@ -7,6 +8,8 @@ import kakaotechbootcamp.communityservice.dto.PostImageDTO;
 import kakaotechbootcamp.communityservice.dto.PostSummaryResponse;
 import kakaotechbootcamp.communityservice.entity.*;
 import kakaotechbootcamp.communityservice.exception.BadRequestException;
+import kakaotechbootcamp.communityservice.repository.CommentRepository;
+import kakaotechbootcamp.communityservice.repository.PostInfoRepository;
 import kakaotechbootcamp.communityservice.service.LikePostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 // NOTE: 게시판 불러오기 기능
 @Service
@@ -23,24 +28,65 @@ public class JoinQuerydslService {
     private final JPAQueryFactory queryFactory;
     private final LikePostService likePostService;
     private final PostService postService;
+    private final PostInfoRepository postInfoRepository;
+    private final CommentRepository commentRepository;
 
 
     public List<PostSummaryResponse> listRecentPosts() {
         QPost p = QPost.post;
         QUser u = QUser.user;
+        
+        // Post 목록 조회
         List<Post> posts = queryFactory.selectFrom(p)
-                .join(p.author, u)
+                .join(p.author, u).fetchJoin()
                 .orderBy(p.createdTime.desc(), p.id.desc())
                 .limit(30)
                 .fetch();
+        
+        // Post ID 목록 추출
+        List<Long> postIds = posts.stream()
+                .map(Post::getId)
+                .toList();
+        
+        // PostInfo를 한 번에 조회 (Map으로 변환)
+        Map<Long, PostInfo> postInfoMap = postInfoRepository.findAllById(postIds)
+                .stream()
+                .collect(Collectors.toMap(PostInfo::getId, info -> info));
+        
+        // 댓글 수를 한 번에 조회 (각 Post별 댓글 수)
+        Map<Long, Long> commentCountMap = postIds.stream()
+                .collect(Collectors.toMap(
+                        postId -> postId,
+                        postId -> (long) commentRepository.countByPost_Id(postId)
+                ));
+        
+        // 좋아요 수를 한 번에 조회
+        Map<Long, Long> likeCountMap = postIds.stream()
+                .collect(Collectors.toMap(
+                        postId -> postId,
+                        postId -> likePostService.getLikeCount(postId)
+                ));
+
         return posts.stream()
-                .map(post -> new PostSummaryResponse(
-                        post.getId(),
-                        post.getTitle(),
-                        post.getCreatedTime(),
-                        post.getAuthor().getNickname(),
-                        post.getAuthor().getProfilePicture()
-                ))
+                .map(post -> {
+                    Long postId = post.getId();
+                    PostInfo postInfo = postInfoMap.get(postId);
+                    
+                    long viewCount = postInfo != null ? postInfo.getViewCount() : 0;
+                    long likeCount = likeCountMap.getOrDefault(postId, 0L);
+                    long commentsCount = commentCountMap.getOrDefault(postId, 0L);
+                    
+                    return new PostSummaryResponse(
+                            post.getId(),
+                            post.getTitle(),
+                            post.getCreatedTime(),
+                            post.getAuthor().getNickname(),
+                            post.getAuthor().getProfilePicture(),
+                            viewCount,
+                            likeCount,
+                            commentsCount
+                    );
+                })
                 .toList();
     }
 

@@ -7,4 +7,5 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface CommentRepository extends JpaRepository<Comment, Long> {
     void deleteByPost_Id(Long postId);
+    long countByPost_Id(Long postId);
 }
