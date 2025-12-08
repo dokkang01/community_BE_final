@@ -7,6 +7,7 @@ import kakaotechbootcamp.communityservice.dto.PostImageDTO;
 import kakaotechbootcamp.communityservice.dto.PostSummaryResponse;
 import kakaotechbootcamp.communityservice.entity.*;
 import kakaotechbootcamp.communityservice.exception.BadRequestException;
+import kakaotechbootcamp.communityservice.service.LikePostService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class JoinQuerydslService {
     private final JPAQueryFactory queryFactory;
+    private final LikePostService likePostService;
 
 
     public List<PostSummaryResponse> listRecentPosts() {
@@ -42,7 +44,7 @@ public class JoinQuerydslService {
     }
 
     //    NOTE: 게시글 상세보기
-    public PostDetailResponse getPostDetailWithComments(Long postId, Long cursor, int size) {
+    public PostDetailResponse getPostDetailWithComments(Long postId, Long cursor, int size, Long currentUserId) {
         QPost p = QPost.post;
         QUser u  = QUser.user;
 
@@ -92,7 +94,11 @@ public class JoinQuerydslService {
                 ))
                 .toList();
 
-        // 4) 통합 응답
+        // 4) 좋아요 정보 조회
+        long likeCount = likePostService.getLikeCount(postId);
+        boolean isLiked = likePostService.isLiked(postId, currentUserId);
+
+        // 5) 통합 응답
         return new PostDetailResponse(
                 post.getId(),
                 post.getTitle(),
@@ -102,7 +108,9 @@ public class JoinQuerydslService {
                 imageDtos,
                 commentDtos,
                 nextCursor,
-                hasNext
+                hasNext,
+                likeCount,
+                isLiked
         );
     }
 }

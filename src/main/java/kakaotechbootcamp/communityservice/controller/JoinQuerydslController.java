@@ -25,8 +25,9 @@ public class JoinQuerydslController {
     @GetMapping("/posts/{postId}")
     public Map<String, Object> detail(@PathVariable Long postId,
                                       @RequestParam(required = false) Long cursor,
-                                      @RequestParam(defaultValue = "20") int size) {
-        PostDetailResponse detail = joinQuerydslService.getPostDetailWithComments(postId, cursor, size);
+                                      @RequestParam(defaultValue = "20") int size,
+                                      @RequestParam(required = false) Long userId) {
+        PostDetailResponse detail = joinQuerydslService.getPostDetailWithComments(postId, cursor, size, userId);
         Map<String, Object> body = new HashMap<>();
         body.put("message", "post_detail");
         body.put("data", detail);

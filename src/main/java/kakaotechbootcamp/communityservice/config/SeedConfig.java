@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.stream.IntStream;
 
 @Configuration
-@Profile("dev")
+@Profile("local")
 @RequiredArgsConstructor
 public class SeedConfig {
     private final UserRepository userRepository;

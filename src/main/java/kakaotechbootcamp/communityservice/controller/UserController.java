@@ -66,7 +66,7 @@ public class UserController {
         }
     }
     @GetMapping("/me")
-    public ResponseEntity<User> userDetail(HttpServletRequest request) {
+    public ResponseEntity<UserResponse> userDetail(HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
 
         if (userId == null) {
@@ -74,11 +74,8 @@ public class UserController {
         }
 
         User user = userService.findById(userId);
-        if (user == null) {
-            return ResponseEntity.status(401).build();
-        }
 
-        return ResponseEntity.ok(user);
+        return ResponseEntity.ok(UserResponse.of(user));
     }
 
     @GetMapping(("/{id}"))
