@@ -4,6 +4,8 @@ import kakaotechbootcamp.communityservice.entity.Post;
 import kakaotechbootcamp.communityservice.entity.PostImage;
 import kakaotechbootcamp.communityservice.entity.PostInfo;
 import kakaotechbootcamp.communityservice.entity.User;
+import kakaotechbootcamp.communityservice.repository.CommentRepository;
+import kakaotechbootcamp.communityservice.repository.LikePostRepository;
 import kakaotechbootcamp.communityservice.repository.PostImageRepository;
 import kakaotechbootcamp.communityservice.repository.PostInfoRepository;
 import kakaotechbootcamp.communityservice.repository.PostRepository;
@@ -22,6 +24,8 @@ public class PostService {
     private final UserRepository userRepository;
     private final PostImageRepository postImageRepository;
     private final PostInfoRepository postInfoRepository;
+    private final CommentRepository commentRepository;
+    private final LikePostRepository likePostRepository;
 
     // 새로운 게시물 작성
     @Transactional
@@ -93,6 +97,20 @@ public class PostService {
 //    게시글 삭제
     @Transactional
     public void delete(Long id) {
+        // 연관된 엔티티들을 먼저 삭제해야 외래 키 제약 조건 오류를 방지할 수 있습니다
+        // 1. 댓글 삭제
+        commentRepository.deleteByPost_Id(id);
+        
+        // 2. 좋아요 삭제
+        likePostRepository.deleteByPost_Id(id);
+        
+        // 3. 이미지 삭제
+        postImageRepository.deleteByPost_Id(id);
+        
+        // 4. PostInfo 삭제 (PostInfo의 id는 post_id와 동일하므로 deleteById 사용)
+        postInfoRepository.deleteById(id);
+        
+        // 5. 마지막으로 Post 삭제
         postRepository.deleteById(id);
     }
 }

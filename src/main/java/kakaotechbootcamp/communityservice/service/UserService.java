@@ -38,25 +38,25 @@ public class UserService {
         return userRepository.save(user);
     }
     @Transactional
-    public String login (LoginRequest loginRequest, HttpServletResponse response) {
+    public String login (LoginRequest loginRequest, HttpServletResponse response, jakarta.servlet.http.HttpServletRequest request) {
         User user = userRepository.findByEmail(loginRequest.getEmail()).orElseThrow(() -> new BadRequestException("이메일을 확인해주세요"));
 
         if(!user.getPassword().equals(loginRequest.getPassword())){
             throw new BadRequestException("비밀번호를 확인해주세요");
         }
         var tokenResponse = generateAndSaveTokens(user);
-        addTokenCookies(response, tokenResponse);
+        addTokenCookies(response, tokenResponse, request);
         return tokenResponse.accessToken();
     }
 
     @Transactional
-    public void logout(HttpServletResponse response) {
-        addTokenCookie(response, "accessToken", null, 0);
-        addTokenCookie(response, "refreshToken", null, 0);
+    public void logout(HttpServletResponse response, jakarta.servlet.http.HttpServletRequest request) {
+        addTokenCookie(response, "accessToken", null, 0, request);
+        addTokenCookie(response, "refreshToken", null, 0, request);
     }
 
     @Transactional
-    public TokenResponse refreshTokens(String refreshToken, HttpServletResponse response) {
+    public TokenResponse refreshTokens(String refreshToken, HttpServletResponse response, jakarta.servlet.http.HttpServletRequest request) {
         var parsedRefreshToken = jwtProvider.parse(refreshToken);
 
         RefreshToken entity = refreshTokenRepository.findByTokenAndRevokedFalse(refreshToken).orElse(null);
@@ -73,8 +73,8 @@ public class UserService {
         refreshTokenRepository.save(entity);
 
 
-        addTokenCookie(response, "accessToken", newAccessToken, ACCESS_TOKEN_VALIDITY_SECONDS);
-        addTokenCookie(response, "refreshToken", newRefreshToken, REFRESH_TOKEN_VALIDITY_SECONDS);
+        addTokenCookie(response, "accessToken", newAccessToken, ACCESS_TOKEN_VALIDITY_SECONDS, request);
+        addTokenCookie(response, "refreshToken", newRefreshToken, REFRESH_TOKEN_VALIDITY_SECONDS, request);
         return new TokenResponse(newAccessToken, newRefreshToken);
     }
 
@@ -128,15 +128,36 @@ public class UserService {
         userRepository.deleteById(id);
     }
 
-    private void addTokenCookies(HttpServletResponse response, TokenResponse tokenResponse) {
-        addTokenCookie(response, "accessToken", tokenResponse.accessToken(), ACCESS_TOKEN_VALIDITY_SECONDS);
-        addTokenCookie(response, "refreshToken", tokenResponse.refreshToken(), REFRESH_TOKEN_VALIDITY_SECONDS);
+    private void addTokenCookies(HttpServletResponse response, TokenResponse tokenResponse, jakarta.servlet.http.HttpServletRequest request) {
+        addTokenCookie(response, "accessToken", tokenResponse.accessToken(), ACCESS_TOKEN_VALIDITY_SECONDS, request);
+        addTokenCookie(response, "refreshToken", tokenResponse.refreshToken(), REFRESH_TOKEN_VALIDITY_SECONDS, request);
     }
 
-    private void addTokenCookie(HttpServletResponse response, String name, String value, int maxAge) {
+    private void addTokenCookie(HttpServletResponse response, String name, String value, int maxAge, jakarta.servlet.http.HttpServletRequest request) {
+        // HTTPS 환경 감지
+        boolean isSecure = false;
+        
+        if (request != null) {
+            // X-Forwarded-Proto 헤더 확인 (로드밸런서/프록시 뒤에 있을 때)
+            String forwardedProto = request.getHeader("X-Forwarded-Proto");
+            if ("https".equalsIgnoreCase(forwardedProto)) {
+                isSecure = true;
+            } else {
+                // 직접 요청인 경우
+                String scheme = request.getScheme();
+                isSecure = "https".equalsIgnoreCase(scheme);
+            }
+        }
+        
+        // 환경 변수로도 확인 (배포 환경에서 설정 가능)
+        String secureEnv = System.getenv("COOKIE_SECURE");
+        if (secureEnv != null) {
+            isSecure = "true".equalsIgnoreCase(secureEnv);
+        }
+        
         ResponseCookie cookie = ResponseCookie.from(name, value == null ? "" : value)
                 .httpOnly(true)
-                .secure(false)
+                .secure(isSecure) // HTTPS 환경에서는 true, HTTP에서는 false
                 .path("/")
                 .sameSite("Lax")
                 .maxAge(maxAge)

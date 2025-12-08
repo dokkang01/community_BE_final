@@ -32,25 +32,29 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestBody LoginRequest loginRequest, HttpServletResponse response) {
-        String loginResult = userService.login(loginRequest, response);
+    public ResponseEntity<String> login(@RequestBody LoginRequest loginRequest, HttpServletResponse response, HttpServletRequest request) {
+        String loginResult = userService.login(loginRequest, response, request);
         return ResponseEntity.ok(loginResult);
     }
+    
     @PostMapping("/logout")
-    public ResponseEntity<String> logout(HttpServletResponse response) {
-        userService.logout(response);
+    public ResponseEntity<String> logout(HttpServletResponse response, HttpServletRequest request) {
+        userService.logout(response, request);
         return ResponseEntity.ok("로그아웃 성공");
     }
 
     @PostMapping("/refresh")
     @ResponseBody
-    public Map<String, String> refresh(@CookieValue(value = "refreshToken", required = false) String refreshToken, HttpServletResponse response) {
+    public Map<String, String> refresh(
+            @CookieValue(value = "refreshToken", required = false) String refreshToken, 
+            HttpServletResponse response, 
+            HttpServletRequest request) {
         if (refreshToken == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return Map.of("error", "Refresh token missing");
         }
         try {
-            var tokenRes = userService.refreshTokens(refreshToken, response);
+            var tokenRes = userService.refreshTokens(refreshToken, response, request);
             if (tokenRes == null) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 return Map.of("error", "Refresh token invalid or expired");
@@ -62,7 +66,6 @@ public class UserController {
         } catch (ResponseStatusException exception) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return Map.of("error", "Refresh token invalid or expired");
-
         }
     }
     @GetMapping("/me")
