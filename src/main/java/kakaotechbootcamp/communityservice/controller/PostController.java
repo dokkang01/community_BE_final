@@ -6,6 +6,8 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/posts")
 @RequiredArgsConstructor
@@ -13,7 +15,26 @@ public class PostController {
     private final PostService postService;
     @PostMapping
     public PostResponse create(@RequestBody CreatePostRequest request) {
-        Post post = postService.create(request.authorId, request.title, request.content);
+        // postImage를 List<String>으로 변환
+        List<String> imageUrls = null;
+        if (request.postImage != null) {
+            if (request.postImage instanceof List) {
+                @SuppressWarnings("unchecked")
+                List<Object> imageList = (List<Object>) request.postImage;
+                imageUrls = imageList.stream()
+                    .filter(item -> item != null)
+                    .map(Object::toString)
+                    .filter(url -> !url.trim().isEmpty())
+                    .toList();
+            } else if (request.postImage instanceof String) {
+                String singleUrl = (String) request.postImage;
+                if (!singleUrl.trim().isEmpty()) {
+                    imageUrls = List.of(singleUrl);
+                }
+            }
+        }
+        
+        Post post = postService.create(request.authorId, request.title, request.content, imageUrls);
         return PostResponse.of(post);
     }
 

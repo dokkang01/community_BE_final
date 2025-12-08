@@ -28,9 +28,21 @@ public class JoinQuerydslController {
                                       @RequestParam(defaultValue = "20") int size,
                                       @RequestParam(required = false) Long userId) {
         PostDetailResponse detail = joinQuerydslService.getPostDetailWithComments(postId, cursor, size, userId);
+        
+        // 디버깅: 응답 생성 전 확인
+        System.out.println("[JoinQuerydslController] PostDetailResponse.content(): " + (detail.content() != null ? "NOT NULL (길이: " + detail.content().length() + ")" : "NULL"));
+        
         Map<String, Object> body = new HashMap<>();
         body.put("message", "post_detail");
         body.put("data", detail);
+        
+        // 디버깅: Map에 넣은 후 확인
+        Object dataObj = body.get("data");
+        if (dataObj instanceof PostDetailResponse) {
+            PostDetailResponse dataResponse = (PostDetailResponse) dataObj;
+            System.out.println("[JoinQuerydslController] Map에 넣은 후 content(): " + (dataResponse.content() != null ? "NOT NULL" : "NULL"));
+        }
+        
         return body;
     }
 }

@@ -49,12 +49,26 @@ public class JoinQuerydslService {
         QUser u  = QUser.user;
 
         // 1) 게시글 + 작성자 (fetchJoin으로 N+1 방지)
-        Post post = queryFactory.selectFrom(p)
+        // 명시적으로 모든 필드를 선택하여 content 필드가 포함되도록 함
+        Post post = queryFactory
+                .select(p)
+                .from(p)
                 .join(p.author, u).fetchJoin()
                 .where(p.id.eq(postId))
                 .fetchOne();
 
         if (post == null) throw new BadRequestException("post not found");
+        
+        // 디버깅: content 필드 확인
+        String contentValue = post.getContent();
+        System.out.println("[JoinQuerydslService] Post 객체 조회 완료");
+        System.out.println("[JoinQuerydslService] Post ID: " + post.getId());
+        System.out.println("[JoinQuerydslService] Post Title: " + post.getTitle());
+        System.out.println("[JoinQuerydslService] Post Content is null? " + (contentValue == null));
+        System.out.println("[JoinQuerydslService] Post Content length: " + (contentValue != null ? contentValue.length() : 0));
+        if (contentValue != null && contentValue.length() > 0) {
+            System.out.println("[JoinQuerydslService] Post Content (처음 100자): " + contentValue.substring(0, Math.min(100, contentValue.length())));
+        }
 
         // 2) 이미지 목록 (정렬: position ASC, id ASC)
         QPostImage pi = QPostImage.postImage;
@@ -98,11 +112,18 @@ public class JoinQuerydslService {
         long likeCount = likePostService.getLikeCount(postId);
         boolean isLiked = likePostService.isLiked(postId, currentUserId);
 
+        // 디버깅: content 값 확인
+        String postContent = post.getContent();
+        System.out.println("[JoinQuerydslService] post.getContent() 결과: " + (postContent != null ? "NOT NULL (길이: " + postContent.length() + ")" : "NULL"));
+        System.out.println("[JoinQuerydslService] post.getContent() 값 (처음 100자): " + (postContent != null ? postContent.substring(0, Math.min(100, postContent.length())) : "NULL"));
+
         // 5) 통합 응답
-        return new PostDetailResponse(
+        PostDetailResponse response = new PostDetailResponse(
                 post.getId(),
                 post.getTitle(),
+                postContent, // 명시적으로 변수 사용
                 post.getCreatedTime(),
+                post.getAuthor().getId(), // 작성자 ID 추가
                 post.getAuthor().getNickname(),
                 post.getAuthor().getProfilePicture(),
                 imageDtos,
@@ -112,5 +133,10 @@ public class JoinQuerydslService {
                 likeCount,
                 isLiked
         );
+        
+        // 디버깅: 생성된 응답 확인
+        System.out.println("[JoinQuerydslService] PostDetailResponse 생성 완료. content 필드: " + (response.content() != null ? "NOT NULL (길이: " + response.content().length() + ")" : "NULL"));
+        
+        return response;
     }
 }

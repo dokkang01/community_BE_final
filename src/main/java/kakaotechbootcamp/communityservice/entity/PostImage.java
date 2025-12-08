@@ -20,13 +20,19 @@ public class PostImage {
     private Post post;
 
     protected PostImage() {}
+    
     public PostImage(String imageUrl, int position) {
         this.imageUrl = imageUrl;
         this.position = position;
+    }
+    
+    public PostImage(Post post, String imageUrl, int position) {
         this.post = post;
+        this.imageUrl = imageUrl;
+        this.position = position;
     }
 
-    void setPost(Post post) {
+    public void setPost(Post post) {
         this.post = post;
     }
 }

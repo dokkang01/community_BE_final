@@ -1,12 +1,16 @@
 package kakaotechbootcamp.communityservice.service;
 
 import kakaotechbootcamp.communityservice.entity.Post;
+import kakaotechbootcamp.communityservice.entity.PostImage;
 import kakaotechbootcamp.communityservice.entity.User;
+import kakaotechbootcamp.communityservice.repository.PostImageRepository;
 import kakaotechbootcamp.communityservice.repository.PostRepository;
 import kakaotechbootcamp.communityservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -14,14 +18,27 @@ import org.springframework.transaction.annotation.Transactional;
 public class PostService {
     private final PostRepository postRepository;
     private final UserRepository userRepository;
+    private final PostImageRepository postImageRepository;
 
     // 새로운 게시물 작성
     @Transactional
-    public Post create(Long authorId, String title, String content) {
+    public Post create(Long authorId, String title, String content, List<String> imageUrls) {
         User author = userRepository.findById(authorId).orElseThrow(() -> new IllegalArgumentException("user not found"));
         Post post = new Post(author, title, content);
+        post = postRepository.save(post);
 
-        return postRepository.save(post);
+        // 이미지 저장
+        if (imageUrls != null && !imageUrls.isEmpty()) {
+            for (int i = 0; i < imageUrls.size(); i++) {
+                String imageUrl = imageUrls.get(i);
+                if (imageUrl != null && !imageUrl.trim().isEmpty()) {
+                    PostImage postImage = new PostImage(post, imageUrl, i + 1);
+                    postImageRepository.save(postImage);
+                }
+            }
+        }
+
+        return post;
     }
 
     public Post findById(Long id) {
