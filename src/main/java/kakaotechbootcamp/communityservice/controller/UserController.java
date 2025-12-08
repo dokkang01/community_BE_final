@@ -89,6 +89,18 @@ public class UserController {
         return UserResponse.of(updatedUser);
     }
 
+    @PatchMapping("/{id}/password")
+    public ResponseEntity<String> updatePassword(@PathVariable Long id, @RequestBody UpdatePasswordRequest request, HttpServletRequest httpRequest) {
+        // 현재 로그인한 사용자 ID 확인
+        Long currentUserId = (Long) httpRequest.getAttribute("userId");
+        if (currentUserId == null || !currentUserId.equals(id)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("비밀번호를 변경할 권한이 없습니다");
+        }
+        
+        userService.updatePassword(id, request.getNewPassword(), request.getPasswordCheck());
+        return ResponseEntity.ok("비밀번호가 변경되었습니다");
+    }
+
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         userService.delete(id);
@@ -148,6 +160,12 @@ public class UserController {
     public static class UpdateUserRequest {
         private String nickname;
         private String profilePicture;
+    }
+
+    @Data
+    public static class UpdatePasswordRequest {
+        private String newPassword;
+        private String passwordCheck;
     }
 
 }

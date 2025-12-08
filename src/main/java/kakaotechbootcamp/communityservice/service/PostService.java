@@ -2,8 +2,10 @@ package kakaotechbootcamp.communityservice.service;
 
 import kakaotechbootcamp.communityservice.entity.Post;
 import kakaotechbootcamp.communityservice.entity.PostImage;
+import kakaotechbootcamp.communityservice.entity.PostInfo;
 import kakaotechbootcamp.communityservice.entity.User;
 import kakaotechbootcamp.communityservice.repository.PostImageRepository;
+import kakaotechbootcamp.communityservice.repository.PostInfoRepository;
 import kakaotechbootcamp.communityservice.repository.PostRepository;
 import kakaotechbootcamp.communityservice.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ public class PostService {
     private final PostRepository postRepository;
     private final UserRepository userRepository;
     private final PostImageRepository postImageRepository;
+    private final PostInfoRepository postInfoRepository;
 
     // 새로운 게시물 작성
     @Transactional
@@ -26,6 +29,10 @@ public class PostService {
         User author = userRepository.findById(authorId).orElseThrow(() -> new IllegalArgumentException("user not found"));
         Post post = new Post(author, title, content);
         post = postRepository.save(post);
+
+        // PostInfo 초기화 (조회수, 좋아요 수, 댓글 수 관리)
+        PostInfo postInfo = PostInfo.of(post);
+        postInfoRepository.save(postInfo);
 
         // 이미지 저장
         if (imageUrls != null && !imageUrls.isEmpty()) {
@@ -39,6 +46,32 @@ public class PostService {
         }
 
         return post;
+    }
+    
+    /**
+     * 게시글 조회수 증가
+     */
+    @Transactional
+    public void incrementViewCount(Long postId) {
+        PostInfo postInfo = postInfoRepository.findByPost_Id(postId)
+                .orElseGet(() -> {
+                    // PostInfo가 없으면 생성 (기존 게시글 호환성)
+                    Post post = postRepository.findById(postId)
+                            .orElseThrow(() -> new IllegalArgumentException("post not found"));
+                    PostInfo newInfo = PostInfo.of(post);
+                    return postInfoRepository.save(newInfo);
+                });
+        postInfo.addViews(1);
+        postInfoRepository.save(postInfo);
+    }
+    
+    /**
+     * 게시글 조회수 조회
+     */
+    public long getViewCount(Long postId) {
+        return postInfoRepository.findByPost_Id(postId)
+                .map(info -> (long) info.getViewCount())
+                .orElse(0L);
     }
 
     public Post findById(Long id) {

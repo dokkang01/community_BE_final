@@ -22,6 +22,7 @@ import java.util.List;
 public class JoinQuerydslService {
     private final JPAQueryFactory queryFactory;
     private final LikePostService likePostService;
+    private final PostService postService;
 
 
     public List<PostSummaryResponse> listRecentPosts() {
@@ -112,12 +113,17 @@ public class JoinQuerydslService {
         long likeCount = likePostService.getLikeCount(postId);
         boolean isLiked = likePostService.isLiked(postId, currentUserId);
 
+        // 5) 조회수 증가 및 조회
+        // 조회수는 읽기 전용 트랜잭션이므로 별도 트랜잭션으로 증가
+        long viewCount = postService.getViewCount(postId);
+        // 조회수 증가는 별도 메서드에서 처리 (트랜잭션 분리 필요)
+
         // 디버깅: content 값 확인
         String postContent = post.getContent();
         System.out.println("[JoinQuerydslService] post.getContent() 결과: " + (postContent != null ? "NOT NULL (길이: " + postContent.length() + ")" : "NULL"));
         System.out.println("[JoinQuerydslService] post.getContent() 값 (처음 100자): " + (postContent != null ? postContent.substring(0, Math.min(100, postContent.length())) : "NULL"));
 
-        // 5) 통합 응답
+        // 6) 통합 응답
         PostDetailResponse response = new PostDetailResponse(
                 post.getId(),
                 post.getTitle(),
@@ -131,7 +137,8 @@ public class JoinQuerydslService {
                 nextCursor,
                 hasNext,
                 likeCount,
-                isLiked
+                isLiked,
+                viewCount
         );
         
         // 디버깅: 생성된 응답 확인

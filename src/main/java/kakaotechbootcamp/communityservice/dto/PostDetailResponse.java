@@ -16,5 +16,6 @@ public record PostDetailResponse(
         Long nextCursor,
         boolean hasNext,
         long likeCount,
-        boolean isLiked
+        boolean isLiked,
+        long viewCount
 ) {}

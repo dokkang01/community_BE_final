@@ -99,6 +99,30 @@ public class UserService {
         return user;
     }
 
+    /**
+     * 사용자 비밀번호 변경
+     */
+    @Transactional
+    public void updatePassword(Long id, String newPassword, String passwordCheck) {
+        User user = findById(id);
+        
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            throw new BadRequestException("새 비밀번호를 입력해주세요");
+        }
+        
+        if (!newPassword.equals(passwordCheck)) {
+            throw new UnprocessableEntityException("비밀번호 확인과 다릅니다");
+        }
+        
+        // 비밀번호 유효성 검사 (회원가입과 동일한 규칙)
+        if (newPassword.length() < 8 || newPassword.length() > 20) {
+            throw new BadRequestException("비밀번호는 8자 이상, 20자 이하여야 합니다");
+        }
+        
+        user.setPassword(newPassword);
+        userRepository.save(user);
+    }
+
     @Transactional
     public void delete(Long id) {
         userRepository.deleteById(id);
